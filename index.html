@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkyCast Weather</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+
+body{
+background:#0f172a;
+color:white;
+font-family:Arial;
+}
+
+.glass{
+background:rgba(30,41,59,0.7);
+border:1px solid rgba(255,255,255,0.1);
+border-radius:12px;
+}
+
+.loader{
+border:4px solid #334155;
+border-top:4px solid #6366f1;
+border-radius:50%;
+width:40px;
+height:40px;
+animation:spin 1s linear infinite;
+}
+
+@keyframes spin{
+100%{transform:rotate(360deg);}
+}
+
+</style>
+
+</head>
+
+<body class="p-6">
+
+<div class="max-w-4xl mx-auto">
+
+<!-- Header -->
+
+<div class="flex justify-between mb-6">
+
+<h1 class="text-3xl font-bold">
+<i class="fa-solid fa-cloud-sun text-indigo-400"></i>
+SkyCast
+</h1>
+
+<form id="searchForm" class="flex gap-2">
+
+<input
+id="cityInput"
+placeholder="Enter city (example: Salem,IN)"
+class="bg-slate-800 p-2 rounded"/>
+
+<button
+class="bg-indigo-600 px-4 py-2 rounded">
+Search
+</button>
+
+</form>
+
+</div>
+
+
+<!-- Loading -->
+
+<div id="loadingState"
+class="hidden text-center">
+
+<div class="loader mx-auto mb-2"></div>
+Loading weather...
+
+</div>
+
+
+<!-- Error -->
+
+<div id="errorState"
+class="hidden text-center text-red-400">
+City not found or API not active
+</div>
+
+
+<!-- Main -->
+
+<div id="mainContent"
+class="hidden">
+
+<div class="glass p-6 mb-4">
+
+<h2 id="cityName"
+class="text-2xl font-bold"></h2>
+
+<p id="date"></p>
+
+<div id="icon"
+class="text-5xl my-2"></div>
+
+<div id="temp"
+class="text-4xl font-bold"></div>
+
+<p id="desc"></p>
+
+<p id="feels"></p>
+
+</div>
+
+
+<div class="grid grid-cols-2 gap-3 mb-4">
+
+<div class="glass p-3">
+Humidity: <span id="humidity"></span>
+</div>
+
+<div class="glass p-3">
+Wind: <span id="wind"></span>
+</div>
+
+<div class="glass p-3">
+Visibility: <span id="visibility"></span>
+</div>
+
+<div class="glass p-3">
+Pressure: <span id="pressure"></span>
+</div>
+
+</div>
+
+
+<h3 class="text-xl mb-2">
+Forecast
+</h3>
+
+<div id="forecast"
+class="grid grid-cols-5 gap-2"></div>
+
+</div>
+
+</div>
+
+
+
+<script>
+
+const apiKey =
+"ef7fdd5c6bd1140ba1e8c9fea15d33cc";
+
+const BASE =
+"https://api.openweathermap.org/data/2.5";
+
+
+const el={
+
+form:document.getElementById("searchForm"),
+
+input:document.getElementById("cityInput"),
+
+loading:document.getElementById("loadingState"),
+
+error:document.getElementById("errorState"),
+
+main:document.getElementById("mainContent"),
+
+city:document.getElementById("cityName"),
+
+date:document.getElementById("date"),
+
+icon:document.getElementById("icon"),
+
+temp:document.getElementById("temp"),
+
+desc:document.getElementById("desc"),
+
+feels:document.getElementById("feels"),
+
+humidity:document.getElementById("humidity"),
+
+wind:document.getElementById("wind"),
+
+visibility:document.getElementById("visibility"),
+
+pressure:document.getElementById("pressure"),
+
+forecast:document.getElementById("forecast")
+
+};
+
+
+function show(state){
+
+el.loading.classList.add("hidden");
+el.error.classList.add("hidden");
+el.main.classList.add("hidden");
+
+if(state=="loading")
+el.loading.classList.remove("hidden");
+
+if(state=="error")
+el.error.classList.remove("hidden");
+
+if(state=="main")
+el.main.classList.remove("hidden");
+
+}
+
+
+function icon(desc){
+
+desc=desc.toLowerCase();
+
+if(desc.includes("clear"))
+return "☀️";
+
+if(desc.includes("rain"))
+return "🌧️";
+
+if(desc.includes("cloud"))
+return "☁️";
+
+return "🌤️";
+
+}
+
+
+async function getWeather(city){
+
+show("loading");
+
+try{
+
+const res=
+await fetch(
+`${BASE}/weather?q=${city}&appid=${apiKey}&units=metric`
+);
+
+const data=
+await res.json();
+
+if(data.cod!=200)
+throw new Error(data.message);
+
+
+const forecastRes=
+await fetch(
+`${BASE}/forecast?q=${city}&appid=${apiKey}&units=metric`
+);
+
+const forecastData=
+await forecastRes.json();
+
+
+display(data);
+
+displayForecast(forecastData.list);
+
+show("main");
+
+}catch(e){
+
+show("error");
+
+}
+
+}
+
+
+function display(d){
+
+el.city.innerText=
+d.name+", "+d.sys.country;
+
+el.date.innerText=
+new Date().toDateString();
+
+el.icon.innerText=
+icon(d.weather[0].description);
+
+el.temp.innerText=
+Math.round(d.main.temp)+"°C";
+
+el.desc.innerText=
+d.weather[0].description;
+
+el.feels.innerText=
+"Feels like "+Math.round(d.main.feels_like)+"°C";
+
+el.humidity.innerText=
+d.main.humidity+"%";
+
+el.wind.innerText=
+Math.round(d.wind.speed*3.6)+" km/h";
+
+el.visibility.innerText=
+(d.visibility/1000)+" km";
+
+el.pressure.innerText=
+d.main.pressure+" hPa";
+
+}
+
+
+function displayForecast(list){
+
+el.forecast.innerHTML="";
+
+const days={};
+
+list.forEach(i=>{
+
+const day=
+new Date(i.dt*1000)
+.toLocaleDateString("en-US",
+{weekday:"short"});
+
+if(!days[day])
+days[day]=i;
+
+});
+
+Object.values(days)
+.slice(0,5)
+.forEach(i=>{
+
+const div=
+document.createElement("div");
+
+div.className=
+"glass p-2 text-center";
+
+div.innerHTML=
+`
+<p>${new Date(i.dt*1000)
+.toLocaleDateString("en-US",
+{weekday:"short"})}</p>
+
+<p>${icon(i.weather[0].description)}</p>
+
+<p>${Math.round(i.main.temp)}°</p>
+`;
+
+el.forecast.appendChild(div);
+
+});
+
+}
+
+
+el.form.onsubmit=(e)=>{
+
+e.preventDefault();
+
+let city=
+el.input.value.trim();
+
+if(city)
+getWeather(city);
+
+};
+
+</script>
+
+</body>
+</html>
